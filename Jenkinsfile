@@ -46,9 +46,17 @@ pipeline {
                 ]) {
                     bat '''
                     scp -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new application.tar.gz %SSH_USER%@%EC2_HOST%:%DEPLOY_DIR%/
-                    ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new %SSH_USER%@%EC2_HOST% "cd %DEPLOY_DIR% && tar -xzf application.tar.gz && python3 -m venv venv && venv/bin/pip install -r requirements.txt && pkill -f 'python3 app.py' || true"
+                    ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new %SSH_USER%@%EC2_HOST% "cd %DEPLOY_DIR% && tar -xzf application.tar.gz && python3 -m venv venv && venv/bin/pip install -r requirements.txt && sudo systemctl restart jenkins-app"
                     '''
                 }
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                bat '''
+                ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new %SSH_USER%@%EC2_HOST% "sudo systemctl is-active jenkins-app"
+                '''
             }
         }
     }
@@ -57,8 +65,9 @@ pipeline {
         success {
             echo 'Application successfully deployed to AWS EC2!'
         }
+
         failure {
-            echo 'Deployment failed. Check Jenkins console output.'
+            echo 'Deployment failed. Check Console Output.'
         }
     }
 }
