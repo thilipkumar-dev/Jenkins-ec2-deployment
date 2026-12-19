@@ -37,22 +37,27 @@ pipeline {
             }
         }
 
-        stage('Deploy to EC2') {
-            steps {
-                withCredentials([
-                    sshUserPrivateKey(
-                        credentialsId: 'ec2-ssh-key',
-                        keyFileVariable: 'SSH_KEY',
-                        usernameVariable: 'SSH_USER'
-                    )
-                ]) {
-                    bat '''
-                    scp -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new application.tar.gz %SSH_USER%@%EC2_HOST%:%DEPLOY_DIR%/
-                    ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new %SSH_USER%@%EC2_HOST% "cd %DEPLOY_DIR% && tar -xzf application.tar.gz && python3 -m venv venv && venv/bin/pip install -r requirements.txt && sudo systemctl restart jenkins-app"
-                    '''
-                }
-            }
+       stage('Deploy to EC2') {
+    steps {
+        withCredentials([
+            sshUserPrivateKey(
+                credentialsId: 'ec2-ssh-key',
+                keyFileVariable: 'SSH_KEY',
+                usernameVariable: 'SSH_USER'
+            )
+        ]) {
+            bat '''
+            icacls "%SSH_KEY%" /inheritance:r
+            icacls "%SSH_KEY%" /grant:r "SYSTEM:F"
+            icacls "%SSH_KEY%" /grant:r "Administrators:F"
+
+            scp -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new application.tar.gz %SSH_USER%@%EC2_HOST%:%DEPLOY_DIR%/
+
+            ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new %SSH_USER%@%EC2_HOST% "cd %DEPLOY_DIR% && tar -xzf application.tar.gz && python3 -m venv venv && venv/bin/pip install -r requirements.txt && sudo systemctl restart jenkins-app"
+            '''
         }
+    }
+}
 
         stage('Verify Deployment') {
             steps {
