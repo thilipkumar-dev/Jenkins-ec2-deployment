@@ -18,14 +18,14 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                bat 'python -m pip install -r requirements.txt'
-                bat 'python -m pip install pytest'
+                 bat '"C:/Users/Thilipkumar/AppData/Local/Python/pythoncore-3.15-64/python.exe" -m pip install -r requirements.txt'
+                 bat '"C:/Users/Thilipkumar/AppData/Local/Python/pythoncore-3.15-64/python.exe" -m pip install pytest'
             }
         }
 
         stage('Run Tests') {
             steps {
-                bat 'python -m pytest tests/'
+                bat '"C:/Users/Thilipkumar/AppData/Local/Python/pythoncore-3.15-64/python.exe" -m pytest tests/
             }
         }
 
