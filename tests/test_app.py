@@ -1,6 +1,9 @@
 from app import app
+
 def test_home():
     client = app.test_client()
+
     response = client.get("/")
+
     assert response.status_code == 200
-    assert b "Successfully deployed" in response.data 
+    assert b"successfully deployed" in response.data
