@@ -1,0 +1,64 @@
+pipeline {
+    agent any
+
+    environment {
+        EC2_USER = 'ubuntu'
+        EC2_HOST = '16.4.38.197'
+        DEPLOY_DIR = '/opt/jenkins-app'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/thilipkumar-dev/Jenkins-ec2-deployment.git'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                bat 'python -m pip install -r requirements.txt'
+                bat 'python -m pip install pytest'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                bat 'python -m pytest tests/'
+            }
+        }
+
+        stage('Package Application') {
+            steps {
+                bat 'tar -czf application.tar.gz app.py requirements.txt'
+            }
+        }
+
+        stage('Deploy to EC2') {
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'ec2-ssh-key',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    bat '''
+                    scp -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new application.tar.gz %SSH_USER%@%EC2_HOST%:%DEPLOY_DIR%/
+                    ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=accept-new %SSH_USER%@%EC2_HOST% "cd %DEPLOY_DIR% && tar -xzf application.tar.gz && python3 -m venv venv && venv/bin/pip install -r requirements.txt && pkill -f 'python3 app.py' || true"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Application successfully deployed to AWS EC2!'
+        }
+        failure {
+            echo 'Deployment failed. Check Jenkins console output.'
+        }
+    }
+}
