@@ -23,11 +23,13 @@ pipeline {
             }
         }
 
+        
         stage('Run Tests') {
             steps {
-                bat '"C:/Users/Thilipkumar/AppData/Local/Python/pythoncore-3.15-64/python.exe" -m pytest tests/
-            }
-        }
+                bat '"C:/Users/Thilipkumar/AppData/Local/Python/pythoncore-3.15-64/python.exe" -m pytest tests/'
+    }
+}
+
 
         stage('Package Application') {
             steps {
